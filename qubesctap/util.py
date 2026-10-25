@@ -27,6 +27,7 @@ import hashlib
 import itertools
 import os
 import socket
+import string
 
 
 class raw_data:
