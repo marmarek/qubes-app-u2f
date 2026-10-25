@@ -26,7 +26,7 @@ import pytest
 from qubesctap.protocol import InvalidRequest
 from qubesctap.sys_usb import qctap_make_credential
 from qubesctap.tests.conftest import (
-    mocked_stdio, get_response, get_request_bytes)
+    mocked_stdio, get_response, get_request_bytes, get_qrexec_arg, get_app_id)
 
 
 @patch('qubesctap.sys_usb.qctap_make_credential.qrexec_register_argument')
@@ -34,7 +34,7 @@ from qubesctap.tests.conftest import (
     "action",
     ("MakeCredential", "Register", "CtapError")
 )
-def test_key_handle_match(_mock_qrexec_register_argument, action):
+def test_key_handle_match(mock_qrexec_register_argument, action):
     response = get_response(action)
     muxed = None
 
@@ -43,12 +43,22 @@ def test_key_handle_match(_mock_qrexec_register_argument, action):
         muxed = req
         return response
 
-    with mocked_stdio(get_request_bytes("MakeCredential")):
-        retcode = qctap_make_credential.main(mux)
-        assert retcode in (None, 0) # main function failed
+    with mocked_stdio(get_request_bytes(action)):
+        retcode = qctap_make_credential.main(["--"], mux=mux)
+        if action != "CtapError":
+            assert retcode in (None, 0) # main function failed
+        else:
+            assert retcode not in (None, 0)
         assert not sys.stdout.buffer.getvalue()
 
-    assert not isinstance(muxed.data, InvalidRequest)
+    if action != "CtapError":
+        assert not isinstance(muxed.data, InvalidRequest)
+        expected_arg = f"{get_qrexec_arg(action)}+{get_app_id(action)}"
+        mock_qrexec_register_argument.assert_awaited_once_with(
+            "u2f.Authenticate", expected_arg
+        )
+    else:
+        assert isinstance(muxed.data, InvalidRequest)
 
 
 @patch('qubesctap.sys_usb.qctap_make_credential.qrexec_register_argument')

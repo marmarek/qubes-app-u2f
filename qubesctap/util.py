@@ -195,6 +195,20 @@ def qrexec_arg(key_handle):
     return hashlib.sha256(key_handle).hexdigest()[:32]
 
 
+def encode_rp_id(rp_id):
+    """Encodes Relying Party ID for qrexec argument"""
+    # leave out + and _ intentionally, to allow then as escape chars
+    allowed = set(
+        (string.ascii_letters + string.digits + "-.").encode("ascii")
+    )
+    encoded = "".join(
+        chr(c) if c in allowed
+        else f"_{c:02x}"
+        for c in rp_id.encode("utf-8")
+    )
+    return encoded
+
+
 def int_to_bytes(num):
     """Helper method to write integer as bytes"""
     return num.to_bytes((num.bit_length() + 7) // 8, "big")
