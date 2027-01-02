@@ -157,7 +157,7 @@ async def test_handle_fido2_get_assertion_retries(monkeypatch):
 
     monkeypatch.setattr(dev, "qrexec_transaction", fake_qrexec)
 
-    sentinel = object()
+    sentinel = Mock(is_ok=True)
 
     # Patch parsing to avoid constructing a real fido2.AssertionResponse
     monkeypatch.setattr(

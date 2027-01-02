@@ -31,6 +31,7 @@ import platform
 from types import FrameType
 from typing import Optional, Callable
 
+from fido2.ctap import CtapError
 from fido2.ctap1 import APDU, ApduError, RegistrationData, SignatureData
 from fido2.ctap2 import AssertionResponse, AttestationResponse
 from fido2.ctap2.pin import ClientPin
@@ -174,17 +175,31 @@ class CTAPHIDQrexecDevice(hidemu.CTAPHIDDevice):
             return CborResponseWrapper.from_bytes(
                 response, expected_type=AssertionResponse)
 
+        no_credential = set()
         for qrexec_arg in cbor.qrexec_args:
+            credential = qrexec_arg.split('+', 1)[0]
+            if credential in no_credential:
+                # another arg for already tried credential
+                continue
             # pylint: disable=broad-except
             try:
                 response = await self.qrexec_transaction(
                     cbor, rpcname=f'u2f.Authenticate+{qrexec_arg}')
-                return CborResponseWrapper.from_bytes(
+
+                response_wrap = CborResponseWrapper.from_bytes(
                     response, expected_type=AssertionResponse)
+                if not response_wrap.is_ok and \
+                        response_wrap.data.code == CtapError.ERR.NO_CREDENTIALS:
+                    # this key not present, try the next one from the list
+                    no_credential.add(credential)
+                    continue
+                return response_wrap
             except Exception as err:
                 self.log.getChild('ctap').error('%s', str(err))
-        return CborResponseWrapper(None)
+        if no_credential:
+            return CborResponseWrapper(CtapError(CtapError.ERR.NO_CREDENTIALS))
 
+        return CborResponseWrapper(None)
 
     async def handle_u2f_register(self, apdu):
         self.log.getChild('ctap').debug('handle_u2f_register()')
