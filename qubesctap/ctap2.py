@@ -58,6 +58,8 @@ class LenientRpEntity(PublicKeyCredentialRpEntity):
 
     def __post_init__(self):
         super().__post_init__()
+        if not self.id:
+            raise TypeError("'id' cannot be empty")
         if not self.name and self.id:
             object.__setattr__(self, "name", self.id)
 
