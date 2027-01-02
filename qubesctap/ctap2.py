@@ -405,6 +405,10 @@ class GetAssertion(Ctap2Request):
             yield qrexec_arg(cred['id']) + "+" + encode_rp_id(self.rp_id)
             yield qrexec_arg(cred['id'])
 
+    def __post_init__(self):
+        if self.allow_list is not None and not self.allow_list:
+            raise TypeError("allow_list when present cannot be an empty list")
+
 
 @dataclass(eq=False, frozen=True)
 class ClientPINResponse(Ctap2Dataclass):
