@@ -23,6 +23,7 @@
 Wrappers for fido2 and our own implementation of classes of ctap commands.
 """
 
+import dataclasses
 import logging
 import pathlib
 import re
@@ -418,7 +419,25 @@ class CborResponseWrapper(ResponseWrapper):
         if self.is_ok:
             if self._raw_ok is not None:
                 return b'\x00' + self._raw_ok
-            return b'\x00' + cbor.encode(self.data)
+            data = dict(self.data)
+            # skip fields that hold default value, see
+            # https://github.com/QubesOS/qubes-app-u2f/pull/43#issuecomment-7353239579
+            fields = dataclasses.fields(self.data)
+            for key in list(data):
+                assert isinstance(key, int)
+                if key >= len(fields):
+                    # response from token is trusted, leave unknown fields
+                    continue
+                if fields[key].default != dataclasses.MISSING:
+                    if data[key] == fields[key].default:
+                        del data[key]
+                        continue
+                if fields[key].default_factory != dataclasses.MISSING:
+                    # pylint: disable=misc
+                    if data[key] == fields[key].default_factory():
+                        del data[key]
+                        continue
+            return b'\x00' + cbor.encode(data)
 
         if isinstance(self.data, CtapError):
             return int_to_bytes(self.data.code)
