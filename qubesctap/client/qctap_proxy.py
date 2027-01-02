@@ -141,11 +141,15 @@ class CTAPHIDQrexecDevice(hidemu.CTAPHIDDevice):
         # copy values of immutable Info object
         resp_dict = {key: wrapped_resp.data[key] for key in wrapped_resp.data}
         # do a job
-        del resp_dict[0x06]
+        if 0x06 in resp_dict:
+            del resp_dict[0x06]
         # construct new immutable Info object
         _data = ctap2.Info.from_dict(resp_dict)
         # replace data in wrapper
         wrapped_resp.data = _data
+        # clear cached serialized data
+        # pylint: disable=protected-access
+        wrapped_resp._raw_ok = None
 
 
     async def handle_fido2_client_pin(self, cbor):
