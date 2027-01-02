@@ -323,7 +323,7 @@ class CTAPHIDDevice(uhid.UHIDDevice):
                 'handle_ctaphid_%s(cid=%#08x) err=%r',
                 ctaphid, cid, err, exc_info=True)
             await self.write_ctaphid_response(
-                cid, CTAPHID.MSG, int_to_bytes(err.code))
+                cid, resp_cmd, int_to_bytes(err.code))
 
     # 11.2.9.1.1 MSG
     async def handle_ctaphid_msg(self, cid, untrusted_cmd):
